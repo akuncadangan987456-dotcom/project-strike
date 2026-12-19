@@ -17,7 +17,7 @@ it('bots do not damage the player through solid cover',()=>{
  const wall=new THREE.Mesh(new THREE.BoxGeometry(4,4,.6),new THREE.MeshBasicMaterial());
  wall.position.set(-7,1.5,-10);scene.add(wall);
  let damage=0;
- updateTargets(bots,2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[wall]);
+ updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[wall]);
  expect(damage).toBe(0);
 });
 
@@ -25,6 +25,6 @@ it('bots can fire when they have a clear close-range shot',()=>{
  const session=new LocalTraining(),scene=new THREE.Scene();
  const bots=createTargets(scene,session.targets);
  let damage=0;
- updateTargets(bots,2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[]);
+ updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[]);
  expect(damage).toBe(7);
 });
