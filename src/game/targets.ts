@@ -11,6 +11,7 @@ export interface TargetVisual {
   phase: number;
   nextShot: number;
   coverTarget: THREE.Vector3 | null;
+  lastUpdateTime: number;
 }
 
 /** Find a nearby position where static level geometry blocks the player's view. */
@@ -93,7 +94,7 @@ export function createTargets(scene: THREE.Scene, targets: TargetState[]) {
     const bar = part(new THREE.BoxGeometry(0.86, 0.045, 0.025), new THREE.MeshBasicMaterial({ color: '#bfe3cf' }), 2.52);
     bar.castShadow = false;
     scene.add(group);
-    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35, coverTarget: null };
+    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35, coverTarget: null, lastUpdateTime: 0 };
   });
 }
 
@@ -120,6 +121,8 @@ export function updateTargets(
     if (!group.visible) continue;
 
     if (active) {
+      const movementDt = Math.min(Math.max(time - visual.lastUpdateTime, 0), 0.05);
+      visual.lastUpdateTime = time;
       if (!visual.coverTarget) {
         const phase = time * 0.72 + visual.phase;
         group.position.x = visual.homeX + Math.sin(phase) * 1.45;
@@ -149,7 +152,7 @@ export function updateTargets(
           group.position.x = visual.coverTarget.x;
           group.position.z = visual.coverTarget.z;
         } else {
-          const step = Math.min(remaining, 2.1 * 0.05);
+          const step = Math.min(remaining, 2.1 * movementDt);
           group.position.x += dx / remaining * step;
           group.position.z += dz / remaining * step;
         }
