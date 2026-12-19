@@ -13,9 +13,9 @@ export const WEAPON_PROFILES = {
 export type WeaponId = keyof typeof WEAPON_PROFILES;
 export const WEAPON = WEAPON_PROFILES.rifle;
 export class LocalTraining implements TrainingSession {
+  private weapon: (typeof WEAPON_PROFILES)[WeaponId] = WEAPON_PROFILES.rifle;
   snapshot: Snapshot = this.initial();
   targets: TargetState[] = [];
-  private weapon: (typeof WEAPON_PROFILES)[WeaponId] = WEAPON_PROFILES.rifle;
   private nextShot = 0;
   private lastDamageAt = -10;
   private respawnAt = -1;
