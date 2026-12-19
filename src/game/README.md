@@ -8,7 +8,7 @@ Open the app and choose Play Training. No accounts, credentials, services, or ne
 - Touch: left joystick, right-side drag look, Fire/Reload/Jump buttons, and top-right Pause. Landscape is recommended.
 - AR–01: 24-round magazine, 144 reserve rounds, 1.7-second reload, 40 body damage or 100 head damage. Dummies have 100 health and respawn after 2.5 seconds. Crates and walls occlude shots.
 - Quality, sensitivity, volume and optional touch controls apply to the current session. Reloading the page resets settings and scores.
-- Health remains 100: this is a non-hostile training range, not a combat match.
+- Five combat bots patrol around their spawn lanes, track the player, and fire when within range. Bot hits deal 7 damage; health regenerates after 3 seconds without taking damage. Eliminated bots respawn after 3 seconds.
 
 ## Architecture
 
@@ -24,7 +24,7 @@ A future implementation must add:
 3. Matchmaking, lobbies, reconnect handling and match lifecycle.
 4. Team rules, original combat maps, server-tested scoring and anti-abuse controls.
 
-Keep the local range usable without those systems. No networking, matchmaking, enemy AI or competitive match mode is included in this milestone.
+Keep the local range usable without those systems. No networking, matchmaking or competitive match mode is included in this milestone.
 
 ## Verification
 
