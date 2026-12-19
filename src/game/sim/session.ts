@@ -2,24 +2,33 @@
 export interface PlayerCommand { forward: number; strafe: number; jump: boolean; crouch: boolean; fire: boolean; reload: boolean }
 export interface TargetState { id: number; x: number; z: number; health: number; respawnAt: number; hitAt: number }
 export interface TacticalHudState { phase: 'buy'|'live'|'planted'|'ended'|'match-ended'; round: number; attackScore: number; defenseScore: number; side: 'attack'|'defense'; buyTime: number; roundTime: number; attackersAlive: number; defendersAlive: number; winner: 'attack'|'defense'|'draw'|null; matchWinner: 'attack'|'defense'|null }
-export interface Snapshot { health: number; ammo: number; reserve: number; kills: number; shots: number; hits: number; time: number; reloadLeft: number; hit: number; tactical?: TacticalHudState }
+export interface Snapshot { weapon: string; health: number; ammo: number; reserve: number; kills: number; shots: number; hits: number; time: number; reloadLeft: number; hit: number; tactical?: TacticalHudState }
 export interface TrainingSession { snapshot: Snapshot; targets: TargetState[]; step(dt: number): void; fire(): boolean; reload(): void; hitTarget(id: number, head: boolean): void; damagePlayer(amount: number): void; reset(): void }
-export const WEAPON = { magazine: 24, reserve: 144, reload: 1.7, interval: 0.115, bodyDamage: 40, headDamage: 100 };
+export const WEAPON_PROFILES = {
+  sidearm: { label: 'PX-9 SIDEARM', magazine: 12, reserve: 72, reload: 1.35, interval: 0.26, bodyDamage: 50, headDamage: 100, price: 0 },
+  smg: { label: 'VX-7 SMG', magazine: 30, reserve: 150, reload: 1.8, interval: 0.085, bodyDamage: 25, headDamage: 100, price: 700 },
+  rifle: { label: 'AR-01 RIFLE', magazine: 24, reserve: 120, reload: 1.7, interval: 0.115, bodyDamage: 40, headDamage: 100, price: 2500 },
+  marksman: { label: 'MR-4 MARKSMAN', magazine: 8, reserve: 40, reload: 2.1, interval: 0.55, bodyDamage: 100, headDamage: 100, price: 4500 },
+} as const;
+export type WeaponId = keyof typeof WEAPON_PROFILES;
+export const WEAPON = WEAPON_PROFILES.rifle;
 export class LocalTraining implements TrainingSession {
   snapshot: Snapshot = this.initial();
   targets: TargetState[] = [];
+  private weapon: (typeof WEAPON_PROFILES)[WeaponId] = WEAPON_PROFILES.rifle;
   private nextShot = 0;
   private lastDamageAt = -10;
   private respawnAt = -1;
   constructor() { this.reset(); }
-  private initial(): Snapshot { return { health: 100, ammo: WEAPON.magazine, reserve: WEAPON.reserve, kills: 0, shots: 0, hits: 0, time: 0, reloadLeft: 0, hit: 0 }; }
+  private initial(): Snapshot { return { weapon: this.weapon.label, health: 100, ammo: this.weapon.magazine, reserve: this.weapon.reserve, kills: 0, shots: 0, hits: 0, time: 0, reloadLeft: 0, hit: 0 }; }
   reset() {
+    this.weapon = WEAPON_PROFILES.rifle;
     this.snapshot = this.initial(); this.nextShot = 0; this.lastDamageAt = -10; this.respawnAt = -1;
     this.targets = [{x:-7,z:-13},{x:-3.5,z:-18},{x:0,z:-11},{x:3.5,z:-18},{x:7,z:-13}].map((p,id)=>({ ...p, id, health:100, respawnAt:0, hitAt:-10 }));
   }
   step(dt: number) {
     const s = this.snapshot; const elapsed = Math.max(0,dt); s.time += elapsed; s.hit = Math.max(0,s.hit-elapsed);
-    if (s.reloadLeft > 0) { s.reloadLeft = Math.max(0,s.reloadLeft-elapsed); if(s.reloadLeft===0) { const n=Math.min(WEAPON.magazine-s.ammo,s.reserve); s.ammo+=n; s.reserve-=n; } }
+    if (s.reloadLeft > 0) { s.reloadLeft = Math.max(0,s.reloadLeft-elapsed); if(s.reloadLeft===0) { const n=Math.min(this.weapon.magazine-s.ammo,s.reserve); s.ammo+=n; s.reserve-=n; } }
     if (s.health <= 0 && this.respawnAt >= 0 && s.time >= this.respawnAt) {
       s.health = 100;
       this.respawnAt = -1;
@@ -31,10 +40,18 @@ export class LocalTraining implements TrainingSession {
   fire() {
     const s=this.snapshot;
     if(s.reloadLeft>0 || s.ammo<=0 || s.time<this.nextShot) return false;
-    s.ammo--; s.shots++; this.nextShot=s.time+WEAPON.interval; return true;
+    s.ammo--; s.shots++; this.nextShot=s.time+this.weapon.interval; return true;
   }
-  reload() { const s=this.snapshot; if(s.reloadLeft===0 && s.ammo<WEAPON.magazine && s.reserve>0) s.reloadLeft=WEAPON.reload; }
-  hitTarget(id:number,head:boolean) { const t=this.targets.find(t=>t.id===id); if(!t || t.health<=0) return; const s=this.snapshot; s.hits++; s.hit=.16; t.hitAt=s.time; t.health=Math.max(0,t.health-(head?WEAPON.headDamage:WEAPON.bodyDamage)); if(t.health===0) { s.kills++; t.respawnAt=s.time+3; } }
+  reload() { const s=this.snapshot; if(s.reloadLeft===0 && s.ammo<this.weapon.magazine && s.reserve>0) s.reloadLeft=this.weapon.reload; }
+  hitTarget(id:number,head:boolean) { const t=this.targets.find(t=>t.id===id); if(!t || t.health<=0) return; const s=this.snapshot; s.hits++; s.hit=.16; t.hitAt=s.time; t.health=Math.max(0,t.health-(head?this.weapon.headDamage:this.weapon.bodyDamage)); if(t.health===0) { s.kills++; t.respawnAt=s.time+3; } }
+  equipWeapon(id: WeaponId) {
+    this.weapon = WEAPON_PROFILES[id];
+    this.snapshot.weapon = this.weapon.label;
+    this.snapshot.ammo = this.weapon.magazine;
+    this.snapshot.reserve = this.weapon.reserve;
+    this.snapshot.reloadLeft = 0;
+    this.nextShot = this.snapshot.time;
+  }
   damagePlayer(amount:number) {
     const s = this.snapshot;
     if (s.health <= 0) return;
