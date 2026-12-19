@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { movement, type PlayerCommand } from './sim/session';
 import type { GameInput } from './input';
-export const OBSTACLES = [ {x:-9,z:-4,w:3,d:3}, {x:9,z:-7,w:3,d:4}, {x:-10,z:-19,w:2,d:3}, {x:10,z:-22,w:2,d:3} ];
+export const OBSTACLES = [ {x:-4.9,z:-11.2,w:.7,d:13.4}, {x:4.9,z:-11.2,w:.7,d:13.4}, {x:-9.7,z:-23,w:6.3,d:.7}, {x:9.7,z:-23,w:6.3,d:.7}, {x:-2.2,z:-10,w:1.7,d:2.2}, {x:2.2,z:-10,w:1.7,d:2.2}, {x:0,z:-16,w:2.2,d:1.7}, {x:-2.3,z:-20,w:1.5,d:2.4}, {x:2.3,z:-20,w:1.5,d:2.4}, {x:-8,z:3,w:3,d:1.8}, {x:8,z:3,w:3,d:1.8}, {x:-6,z:-7,w:2.4,d:1.4}, {x:6,z:-7,w:2.4,d:1.4}, {x:-10,z:-14,w:2,d:2}, {x:10,z:-14,w:2,d:2}, {x:-7,z:-28,w:2.2,d:1.6}, {x:7,z:-28,w:2.2,d:1.6} ];
 export class PlayerController {
   x=0; z=7; height=0; velocity=0;
   reset(input:GameInput) { this.x=0; this.z=7; this.height=0; this.velocity=0; input.yaw=0; input.pitch=0; }

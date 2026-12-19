@@ -24,7 +24,7 @@ export class LocalTraining implements TrainingSession {
   reset(preserveWeapon = false) {
     if (!preserveWeapon) this.weapon = WEAPON_PROFILES.rifle;
     this.snapshot = this.initial(); this.nextShot = 0; this.lastDamageAt = -10; this.respawnAt = -1;
-    this.targets = [{x:-7,z:-13},{x:-3.5,z:-18},{x:0,z:-11},{x:3.5,z:-18},{x:7,z:-13}].map((p,id)=>({ ...p, id, health:100, respawnAt:0, hitAt:-10 }));
+    this.targets = [{x:-8,z:-20},{x:-5,z:-25},{x:0,z:-17},{x:5,z:-25},{x:8,z:-20}].map((p,id)=>({ ...p, id, health:100, respawnAt:0, hitAt:-10 }));
   }
   step(dt: number) {
     const s = this.snapshot; const elapsed = Math.max(0,dt); s.time += elapsed; s.hit = Math.max(0,s.hit-elapsed);
