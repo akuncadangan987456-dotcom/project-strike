@@ -42,3 +42,16 @@ it('finds a nearby bot position hidden behind solid cover',()=>{
 it('does not invent cover when no level geometry is available',()=>{
  expect(findCoverPosition(0,-6,new THREE.Vector3(0,1.7,0),[])).toBeNull();
 });
+
+
+it('assigns a different cover pocket when another bot already occupies one',()=>{
+ const scene=new THREE.Scene();
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(8,4,.6),new THREE.MeshBasicMaterial());
+ wall.position.set(0,1.5,-3);scene.add(wall);scene.updateMatrixWorld(true);
+ const player=new THREE.Vector3(0,1.7,0);
+ const first=findCoverPosition(0,-6,player,[wall]);
+ expect(first).not.toBeNull();
+ const second=findCoverPosition(0,-6,player,[wall],[first!]);
+ expect(second).not.toBeNull();
+ expect(Math.hypot(second!.x-first!.x,second!.z-first!.z)).toBeGreaterThanOrEqual(1.8);
+});
