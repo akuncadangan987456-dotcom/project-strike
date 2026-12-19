@@ -48,6 +48,15 @@ describe('TacticalMatch', () => {
     expect(match.state.winner).toBe('attack');
   });
 
+  it('only accepts weapon purchases during buy phase and respects credits', () => {
+    const match = new TacticalMatch();
+    expect(match.buy(700)).toBe(true);
+    expect(match.state.credits).toBe(100);
+    expect(match.buy(2500)).toBe(false);
+    match.step(15);
+    expect(match.buy(100)).toBe(false);
+  });
+
   it('rejects purchases that round down to zero credits', () => {
     const match = new TacticalMatch();
     expect(match.buy(0.5)).toBe(false);
