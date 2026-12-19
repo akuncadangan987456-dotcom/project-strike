@@ -28,3 +28,17 @@ it('bots can fire when they have a clear close-range shot',()=>{
  updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[]);
  expect(damage).toBe(7);
 });
+
+
+it('finds a nearby bot position hidden behind solid cover',()=>{
+ const scene=new THREE.Scene();
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(8,4,.6),new THREE.MeshBasicMaterial());
+ wall.position.set(0,1.5,-3);scene.add(wall);scene.updateMatrixWorld(true);
+ const cover=findCoverPosition(0,-6,new THREE.Vector3(0,1.7,0),[wall]);
+ expect(cover).not.toBeNull();
+ expect(Math.hypot(cover!.x,cover!.z+6)).toBeLessThan(3.5);
+});
+
+it('does not invent cover when no level geometry is available',()=>{
+ expect(findCoverPosition(0,-6,new THREE.Vector3(0,1.7,0),[])).toBeNull();
+});
