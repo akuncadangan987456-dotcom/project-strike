@@ -45,7 +45,7 @@ export function findCoverPosition(
 }
 
 /** Original armored combat bots with lightweight cover-seeking behavior for mobile GPUs. */
-export function createTargets(scene: THREE.Scene, targets: TargetState[]) {
+export function createTargets(scene: THREE.Scene, targets: TargetState[]): TargetVisual[] {
   return targets.map((t) => {
     const group = new THREE.Group();
     group.position.set(t.x, 0, t.z);
