@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { LocalTraining,movement,WEAPON } from './session';
+import { LocalTraining,movement,WEAPON,WEAPON_PROFILES } from './session';
 import { GameInput } from '../input';
 describe('local training weapon rules',()=>{
  it('starts with magazine and reserve, consumes one round per accepted shot',()=>{const g=new LocalTraining();expect(g.snapshot.ammo).toBe(24);expect(g.snapshot.reserve).toBe(144);expect(g.fire()).toBe(true);expect(g.snapshot.ammo).toBe(23);expect(g.fire()).toBe(false);g.step(WEAPON.interval);expect(g.fire()).toBe(true);expect(g.snapshot.ammo).toBe(22);});
@@ -7,6 +7,17 @@ describe('local training weapon rules',()=>{
  it('empty weapons cannot fire and empty reserves cannot reload',()=>{const g=new LocalTraining();for(let i=0;i<24;i++){g.fire();g.step(.12);}expect(g.snapshot.ammo).toBe(0);expect(g.fire()).toBe(false);g.snapshot.reserve=0;g.reload();expect(g.snapshot.reloadLeft).toBe(0);});
  it('three body hits eliminate a target and increment kills only once',()=>{const g=new LocalTraining();g.hitTarget(0,false);expect(g.targets[0]?.health).toBe(60);g.hitTarget(0,false);expect(g.targets[0]?.health).toBe(20);g.hitTarget(0,false);expect(g.snapshot.kills).toBe(1);g.hitTarget(0,true);expect(g.snapshot.kills).toBe(1);g.step(2.9);expect(g.targets[0]?.health).toBe(0);g.step(.11);expect(g.targets[0]?.health).toBe(100);});
  it('a headshot eliminates a dummy and reset starts a fresh session',()=>{const g=new LocalTraining();g.hitTarget(2,true);expect(g.snapshot.kills).toBe(1);g.fire();g.step(2);g.reset();expect(g.snapshot.kills).toBe(0);expect(g.snapshot.time).toBe(0);expect(g.snapshot.ammo).toBe(24);expect(g.targets.every(t=>t.health===100)).toBe(true);});
+});
+it('equips distinct tactical weapons with their own magazine sizes',()=>{
+  const g=new LocalTraining();
+  g.equipWeapon('sidearm');
+  expect(g.snapshot.weapon).toBe(WEAPON_PROFILES.sidearm.label);
+  expect(g.snapshot.ammo).toBe(12);
+  g.equipWeapon('smg');
+  expect(g.snapshot.ammo).toBe(30);
+  expect(g.snapshot.reserve).toBe(150);
+  g.fire(); expect(g.snapshot.ammo).toBe(29);
+  g.reset(); expect(g.snapshot.weapon).toBe(WEAPON_PROFILES.rifle.label);
 });
 describe('input abstraction and movement',()=>{
  it('retains a quick mouse or touch tap until a frame accepts the shot',()=>{for(const source of ['mouse','touch']){const input=new GameInput();const game=new LocalTraining();input.pressFire();input.releaseFire();expect(input.fire,source).toBe(false);expect(input.command().fire,source).toBe(true);expect(game.fire(),source).toBe(true);input.consumeFire();expect(input.command().fire,source).toBe(false);expect(game.snapshot.ammo,source).toBe(23);}});
