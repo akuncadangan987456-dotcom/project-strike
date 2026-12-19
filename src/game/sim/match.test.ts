@@ -16,13 +16,19 @@ describe('TacticalMatch', () => {
     expect(match.state.round).toBe(2);
   });
 
-  it('allows attackers to plant a spike and defenders win if it is defused by time', () => {
+  it('lets defenders defuse a planted spike and win the round', () => {
     const match = new TacticalMatch();
     match.step(15);
     expect(match.plantSpike()).toBe(true);
     expect(match.state.phase).toBe('planted');
-    match.step(45);
-    expect(match.state.winner).toBe('attack');
+    expect(match.defuseSpike()).toBe(true);
+    expect(match.state.winner).toBe('defense');
+  });
+
+  it('rejects purchases that round down to zero credits', () => {
+    const match = new TacticalMatch();
+    expect(match.buy(0.5)).toBe(false);
+    expect(match.state.credits).toBe(800);
   });
 
   it('switches sides at halftime and ends at 13 rounds', () => {
