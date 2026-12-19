@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-export interface AllyVisual { group:THREE.Group; phase:number }
+import type { TargetVisual } from './targets';
+export interface AllyVisual { group:THREE.Group; phase:number; nextShot:number }
 export function createAllies(scene:THREE.Scene):AllyVisual[] {
  const armor=new THREE.MeshStandardMaterial({color:'#287b91',metalness:.35,roughness:.58});
  const dark=new THREE.MeshStandardMaterial({color:'#1e3038',metalness:.55,roughness:.5});
@@ -17,12 +18,13 @@ export function createAllies(scene:THREE.Scene):AllyVisual[] {
   const rifle=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.82),dark);rifle.position.set(.28,1.16,.38);rifle.rotation.x=-.12;group.add(rifle);
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.025),visor);stripe.position.set(0,1.55,.34);group.add(stripe);
   group.position.set((i%2===0?-1:1)*1.8,0,7+Math.floor(i/2)*1.7);
-  scene.add(group);return {group,phase:i*1.7};
+  scene.add(group);return {group,phase:i*1.7,nextShot:1+i*.22};
  });
 }
-/** Friendly squad follows in a loose two-row formation behind the player. */
-export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number,time:number,dt:number) {
+/** Four squadmates follow the player and autonomously engage visible hostile targets. */
+export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number,time:number,dt:number,targets:TargetVisual[]=[],onHit?:(id:number)=>void) {
  const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+ const ray=new THREE.Raycaster();
  for(let i=0;i<allies.length;i++){
   const ally=allies[i];const row=Math.floor(i/2),side=i%2===0?-1:1;
   const tx=player.x-forwardX*(2.8+row*2.3)+rightX*side*1.55;
@@ -32,7 +34,31 @@ export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number
   if(dist>.15){ally.group.position.x+=dx/dist*step;ally.group.position.z+=dz/dist*step;}
   ally.group.position.x=THREE.MathUtils.clamp(ally.group.position.x,-11.7,11.7);
   ally.group.position.z=THREE.MathUtils.clamp(ally.group.position.z,-28.5,10.5);
-  ally.group.rotation.y=Math.atan2(player.x-ally.group.position.x,player.z-ally.group.position.z);
   ally.group.position.y=Math.abs(Math.sin(time*7+ally.phase))*.025;
+
+  // Prioritize the closest living enemy. A clear ray is required before firing.
+  let target:TargetVisual|undefined;let nearest=25;
+  for(const candidate of targets){
+   if(candidate.state.health<=0||!candidate.group.visible)continue;
+   const d=ally.group.position.distanceTo(candidate.group.position);
+   if(d<nearest){nearest=d;target=candidate;}
+  }
+  if(target&&time>=ally.nextShot){
+   const origin=new THREE.Vector3(ally.group.position.x,1.55,ally.group.position.z);
+   const aim=target.group.position.clone().add(new THREE.Vector3(0,1.35,0));
+   const direction=aim.sub(origin);const distance=direction.length();
+   ray.set(origin,direction.normalize());
+   const intersections=ray.intersectObjects(target.group.children,true);
+   const hit=intersections.find(h=>h.object.userData['targetId']===target!.state.id);
+   if(hit&&distance<25){
+    ally.group.rotation.y=Math.atan2(target.group.position.x-ally.group.position.x,target.group.position.z-ally.group.position.z);
+    onHit?.(target.state.id);
+    ally.nextShot=time+1.05+(i%3)*.18;
+   }else{
+    ally.group.rotation.y=Math.atan2(player.x-ally.group.position.x,player.z-ally.group.position.z);
+   }
+  }else{
+   ally.group.rotation.y=Math.atan2(player.x-ally.group.position.x,player.z-ally.group.position.z);
+  }
  }
 }
