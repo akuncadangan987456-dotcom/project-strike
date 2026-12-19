@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import * as THREE from 'three';
-import { createTargets, updateTargets } from './targets';
+import { createTargets, findCoverPosition, updateTargets } from './targets';
 import { LocalTraining } from './sim/session';
 
 it('centered raycast hits the live dummy body and a raised ray hits its head',()=>{
