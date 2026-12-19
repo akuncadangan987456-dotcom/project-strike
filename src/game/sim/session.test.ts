@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { LocalTraining,movement,WEAPON,WEAPON_PROFILES } from './session';
+import { LocalTraining,movement,WEAPON,WEAPON_PROFILES,getShotSpread } from './session';
 import { GameInput } from '../input';
 describe('local training weapon rules',()=>{
  it('starts with magazine and reserve, consumes one round per accepted shot',()=>{const g=new LocalTraining();expect(g.snapshot.ammo).toBe(24);expect(g.snapshot.reserve).toBe(120);expect(g.fire()).toBe(true);expect(g.snapshot.ammo).toBe(23);expect(g.fire()).toBe(false);g.step(WEAPON.interval);expect(g.fire()).toBe(true);expect(g.snapshot.ammo).toBe(22);});
@@ -26,4 +26,19 @@ describe('input abstraction and movement',()=>{
  it('moves camera-relative and normalizes diagonal movement',()=>{expect(movement(1,0,0,.05).z).toBeCloseTo(-.29);expect(movement(1,0,Math.PI/2,.05).x).toBeCloseTo(-.29);const m=movement(1,1,0,.05);expect(Math.hypot(m.x,m.z)).toBeCloseTo(.29);expect(movement(0,1,0,.05).x).toBeGreaterThan(0);});
  it('crouching is slower and long frame deltas are capped',()=>{expect(movement(1,0,0,1)).toEqual(movement(1,0,0,.05));expect(Math.abs(movement(1,0,0,.05,true).z)).toBeLessThan(Math.abs(movement(1,0,0,.05).z));});
  it('clears held input on pause and clamps vertical look',()=>{const i=new GameInput();i.keys.add('KeyW');i.fire=true;i.forward=1;i.look(0,10000,.002);expect(i.pitch).toBe(-1.4);i.clear();expect(i.command().forward).toBe(0);expect(i.command().fire).toBe(false);});
+});
+
+describe('weapon handling accuracy',()=>{
+ it('is more accurate while crouching than standing still',()=>{
+  expect(getShotSpread(0,0,true,false,0)).toBeLessThan(getShotSpread(0,0,false,false,0));
+ });
+ it('penalizes moving and airborne shots',()=>{
+  const still=getShotSpread(0,0,false,false,0);
+  expect(getShotSpread(1,0,false,false,0)).toBeGreaterThan(still);
+  expect(getShotSpread(0,0,false,true,0)).toBeGreaterThan(still);
+ });
+ it('adds recoil spread and caps extreme recoil input',()=>{
+  expect(getShotSpread(0,0,false,false,.06)).toBeGreaterThan(getShotSpread(0,0,false,false,0));
+  expect(getShotSpread(0,0,false,false,9)).toBe(getShotSpread(0,0,false,false,.08));
+ });
 });
