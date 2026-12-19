@@ -37,6 +37,25 @@ export function buildFacility(renderer:THREE.WebGLRenderer) {
    box(x,.78,z-d/2-.025,w*.72,.42,.035,materials.dark);
    for(let k=-1;k<=1;k++) box(x+k*w*.28,.72,z+d/2+.03,.045,1.1,.045,materials.paint);
  }
+ // Two original objective-site layouts establish readable A/B spaces for the future round mode.
+ for (const [cx, cz, tag] of [[-6,-11,'A'],[6,-21,'B']] as const) {
+   const w=7.2, d=6.2;
+   box(cx-w/2,.025,cz,w,.035,.12,materials.orange);
+   box(cx+w/2,.025,cz,w,.035,.12,materials.orange);
+   box(cx,.025,cz-d/2,.12,.035,d,materials.orange);
+   box(cx,.025,cz+d/2,.12,.035,d,materials.orange);
+   for (let i=-2;i<=2;i++) {
+     box(cx+i*1.15,.03,cz-d/2+.45,.58,.035,.09,materials.paint);
+     box(cx+i*1.15,.03,cz+d/2-.45,.58,.035,.09,materials.paint);
+   }
+   box(cx,.035,cz,2.1,.035,.12,materials.paint);
+   box(cx,.035,cz, .12,.035,2.1,materials.paint);
+   // Low cover at each site's approach keeps the silhouette readable from the main lane.
+   for (const side of [-1,1]) {
+     box(cx+side*4.4,.62,cz,1.05,1.24,2.25,materials.dark);
+     box(cx+side*4.4,1.27,cz,1.12,.08,2.32,materials.orange);
+   }
+ }
  // Ceiling-mounted light housings add depth without expensive dynamic lights.
  for(let z=5;z>-28;z-=8) {
    box(0,7.55,z,3.2,.18,.72,materials.steel);
@@ -46,6 +65,7 @@ export function buildFacility(renderer:THREE.WebGLRenderer) {
  box(-8,.7,6,2.5,1.4,1.2,materials.steel);box(-8,1.45,6,2.6,.1,1.3,materials.dark);box(-8,1.51,6,1.2,.035,.6,materials.lamp);
  for(const [mat,geos] of batches){const merged=mergeGeometries(geos);if(merged){const mesh=new THREE.Mesh(merged,mat);mesh.castShadow=mat!==materials.lamp&&mat!==materials.paint;mesh.receiveShadow=true;scene.add(mesh);}geos.forEach(g=>g.dispose());}
  const label=(text:string,x:number,y:number,z:number,size:number,color='#dfdbcb')=>{const c=document.createElement('canvas');c.width=512;c.height=128;const cx=c.getContext('2d');if(cx){cx.fillStyle=color;cx.font='bold 64px sans-serif';cx.textAlign='center';cx.fillText(text,256,88);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size/4),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.position.set(x,y,z);scene.add(m);};
+ label('SITE A',-6,3.25,-11,2.2,'#e7bd85');label('SITE B',6,3.25,-21,2.2,'#e7bd85');
  label('SECTOR 07',0,6,-29.12,5);label('STRIKE / TRAINING DIVISION',0,7.02,-29.1,8,'#b4c3c0');
  [-8,-4,0,4,8].forEach((x,i)=>label(`0${i+1}`,x,.7,-29.05,1.2));
  const sun=new THREE.DirectionalLight('#e6e8d5',3.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.04;sun.shadow.bias=-.0002;Object.assign(sun.shadow.camera,{left:-22,right:22,top:25,bottom:-25,near:.5,far:65});sun.target.position.set(0,0,-10);scene.add(sun,sun.target);
