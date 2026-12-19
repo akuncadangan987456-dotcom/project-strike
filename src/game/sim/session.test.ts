@@ -25,7 +25,7 @@ describe('input abstraction and movement',()=>{
  it('keyboard and touch map forward and strafe the same way',()=>{const keyboard=new GameInput();keyboard.keys.add('KeyW');keyboard.keys.add('KeyD');const touch=new GameInput();touch.forward=1;touch.strafe=1;expect(keyboard.command()).toEqual(touch.command());});
  it('moves camera-relative and normalizes diagonal movement',()=>{expect(movement(1,0,0,.05).z).toBeCloseTo(-.29);expect(movement(1,0,Math.PI/2,.05).x).toBeCloseTo(-.29);const m=movement(1,1,0,.05);expect(Math.hypot(m.x,m.z)).toBeCloseTo(.29);expect(movement(0,1,0,.05).x).toBeGreaterThan(0);});
  it('crouching is slower and long frame deltas are capped',()=>{expect(movement(1,0,0,1)).toEqual(movement(1,0,0,.05));expect(Math.abs(movement(1,0,0,.05,true).z)).toBeLessThan(Math.abs(movement(1,0,0,.05).z));});
- it('clears held input on pause and clamps vertical look',()=>{const i=new GameInput();i.keys.add('KeyW');i.fire=true;i.forward=1;i.look(0,10000,.002);expect(i.pitch).toBe(-1.4);i.clear();expect(i.command().forward).toBe(0);expect(i.command().fire).toBe(false);});
+ it('clears held input on pause and clamps vertical look',()=>{const i=new GameInput();i.keys.add('KeyW');i.fire=true;i.forward=1;i.crouch=true;i.look(0,10000,.002);expect(i.pitch).toBe(-1.4);i.clear();expect(i.command().forward).toBe(0);expect(i.command().fire).toBe(false);expect(i.command().crouch).toBe(false);});
 });
 
 describe('weapon handling accuracy',()=>{
