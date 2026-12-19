@@ -1,7 +1,7 @@
 /** Client commands are intentionally separate from rendering; a future server can validate them. */
 export interface PlayerCommand { forward: number; strafe: number; jump: boolean; crouch: boolean; fire: boolean; reload: boolean }
 export interface TargetState { id: number; x: number; z: number; health: number; respawnAt: number; hitAt: number }
-export interface TacticalHudState { phase: 'buy'|'live'|'planted'|'ended'|'match-ended'; round: number; attackScore: number; defenseScore: number; side: 'attack'|'defense'; buyTime: number; roundTime: number; attackersAlive: number; defendersAlive: number; winner: 'attack'|'defense'|'draw'|null; matchWinner: 'attack'|'defense'|null }
+export interface TacticalHudState { phase: 'buy'|'live'|'planted'|'ended'|'match-ended'; credits: number; round: number; attackScore: number; defenseScore: number; side: 'attack'|'defense'; buyTime: number; roundTime: number; attackersAlive: number; defendersAlive: number; winner: 'attack'|'defense'|'draw'|null; matchWinner: 'attack'|'defense'|null }
 export interface Snapshot { weapon: string; health: number; ammo: number; reserve: number; kills: number; shots: number; hits: number; time: number; reloadLeft: number; hit: number; tactical?: TacticalHudState }
 export interface TrainingSession { snapshot: Snapshot; targets: TargetState[]; step(dt: number): void; fire(): boolean; reload(): void; hitTarget(id: number, head: boolean): void; damagePlayer(amount: number): void; reset(): void }
 export const WEAPON_PROFILES = {
