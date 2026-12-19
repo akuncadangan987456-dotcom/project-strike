@@ -42,3 +42,17 @@ it('finds a nearby bot position hidden behind solid cover',()=>{
 it('does not invent cover when no level geometry is available',()=>{
  expect(findCoverPosition(0,-6,new THREE.Vector3(0,1.7,0),[])).toBeNull();
 });
+
+
+it('bots resume firing after holding cover briefly',()=>{
+ const session=new LocalTraining(),scene=new THREE.Scene();
+ const bots=createTargets(scene,session.targets);
+ const bot=bots[0];
+ bot.coverTarget=bot.group.position.clone();
+ bot.coverUntilTime=2.5;
+ bot.nextShot=0;
+ let damage=0;
+ updateTargets([bot],3,new THREE.Vector3(bot.group.position.x,1.7,bot.group.position.z+5),true,n=>{damage+=n;},false,[]);
+ expect(bot.coverTarget).toBeNull();
+ expect(damage).toBeGreaterThan(0);
+});
