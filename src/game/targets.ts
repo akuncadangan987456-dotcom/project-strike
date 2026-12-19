@@ -10,10 +10,42 @@ export interface TargetVisual {
   homeZ: number;
   phase: number;
   nextShot: number;
+  coverTarget: THREE.Vector3 | null;
+  lastUpdateTime: number;
 }
 
-/** Original armored combat bots. Their simple patrol and firing logic is kept cheap for mobile GPUs. */
-export function createTargets(scene: THREE.Scene, targets: TargetState[]) {
+/** Find a nearby position where static level geometry blocks the player's view. */
+export function findCoverPosition(
+  homeX: number,
+  homeZ: number,
+  player: THREE.Vector3,
+  occluders: THREE.Object3D[],
+): THREE.Vector3 | null {
+  if (occluders.length === 0) return null;
+  const candidates = [
+    [-2.6, 0], [2.6, 0], [0, -2.6], [0, 2.6],
+    [-2, -2], [2, -2], [-2, 2], [2, 2],
+  ];
+  const ray = new THREE.Raycaster();
+  const origin = new THREE.Vector3(player.x, 1.7, player.z);
+  for (const [dx, dz] of candidates) {
+    const x = homeX + dx;
+    const z = homeZ + dz;
+    if (Math.abs(x) > 11.5 || z < -26.5 || z > 8.5) continue;
+    const target = new THREE.Vector3(x, 1.55, z);
+    const direction = target.clone().sub(origin);
+    const distance = direction.length();
+    ray.set(origin, direction.normalize());
+    const obstruction = ray.intersectObjects(occluders, false)[0];
+    if (obstruction && obstruction.distance < distance - 0.8) {
+      return new THREE.Vector3(x, 0, z);
+    }
+  }
+  return null;
+}
+
+/** Original armored combat bots with lightweight cover-seeking behavior for mobile GPUs. */
+export function createTargets(scene: THREE.Scene, targets: TargetState[]): TargetVisual[] {
   return targets.map((t) => {
     const group = new THREE.Group();
     group.position.set(t.x, 0, t.z);
@@ -62,7 +94,7 @@ export function createTargets(scene: THREE.Scene, targets: TargetState[]) {
     const bar = part(new THREE.BoxGeometry(0.86, 0.045, 0.025), new THREE.MeshBasicMaterial({ color: '#bfe3cf' }), 2.52);
     bar.castShadow = false;
     scene.add(group);
-    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35 };
+    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35, coverTarget: null, lastUpdateTime: 0 };
   });
 }
 
@@ -83,28 +115,64 @@ export function updateTargets(
     if (allowRespawn && state.health <= 0 && time >= state.respawnAt) {
       state.health = 100;
       visual.nextShot = time + 1.2;
+      visual.coverTarget = null;
     }
     group.visible = state.health > 0;
     if (!group.visible) continue;
 
     if (active) {
-      const phase = time * 0.72 + visual.phase;
-      group.position.x = visual.homeX + Math.sin(phase) * 1.45;
-      group.position.z = visual.homeZ + Math.cos(phase * 0.7) * 0.55;
-      state.x = group.position.x;
-      state.z = group.position.z;
+      const movementDt = Math.min(Math.max(time - visual.lastUpdateTime, 0), 0.05);
+      visual.lastUpdateTime = time;
+      if (!visual.coverTarget) {
+        const phase = time * 0.72 + visual.phase;
+        group.position.x = visual.homeX + Math.sin(phase) * 1.45;
+        group.position.z = visual.homeZ + Math.cos(phase * 0.7) * 0.55;
+      }
+
       group.lookAt(player.x, 1.35, player.z);
       eye.set(group.position.x, 1.55, group.position.z);
       toPlayer.copy(player).sub(eye);
-      const distance = toPlayer.length();
+      let distance = toPlayer.length();
       let hasLineOfSight = distance < 22;
       if (hasLineOfSight && occluders.length > 0) {
         visionRay.set(eye, toPlayer.normalize());
         const obstruction = visionRay.intersectObjects(occluders, false)[0];
         hasLineOfSight = !obstruction || obstruction.distance >= distance - 0.45;
       }
-      if (hasLineOfSight && time >= visual.nextShot) {
-        // Bots need a clear lane before firing; damage falls off with range.
+
+      // If exposed, move toward a nearby point screened by level geometry.
+      if (hasLineOfSight && distance < 18 && !visual.coverTarget) {
+        visual.coverTarget = findCoverPosition(visual.homeX, visual.homeZ, player, occluders);
+      }
+      if (visual.coverTarget) {
+        const dx = visual.coverTarget.x - group.position.x;
+        const dz = visual.coverTarget.z - group.position.z;
+        const remaining = Math.hypot(dx, dz);
+        if (remaining < 0.16) {
+          group.position.x = visual.coverTarget.x;
+          group.position.z = visual.coverTarget.z;
+        } else {
+          const step = Math.min(remaining, 2.1 * movementDt);
+          group.position.x += dx / remaining * step;
+          group.position.z += dz / remaining * step;
+        }
+        state.x = group.position.x;
+        state.z = group.position.z;
+        eye.set(group.position.x, 1.55, group.position.z);
+        toPlayer.copy(player).sub(eye);
+        distance = toPlayer.length();
+        hasLineOfSight = distance < 22;
+        if (hasLineOfSight && occluders.length > 0) {
+          visionRay.set(eye, toPlayer.normalize());
+          const obstruction = visionRay.intersectObjects(occluders, false)[0];
+          hasLineOfSight = !obstruction || obstruction.distance >= distance - 0.45;
+        }
+      } else {
+        state.x = group.position.x;
+        state.z = group.position.z;
+      }
+
+      if (hasLineOfSight && !visual.coverTarget && time >= visual.nextShot) {
         visual.nextShot = time + 1.35 + (state.id % 3) * 0.2 + Math.min(distance / 55, 0.35);
         onBotFire(distance < 10 ? 7 : distance < 16 ? 5 : 3);
       }
