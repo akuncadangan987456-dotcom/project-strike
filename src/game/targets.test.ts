@@ -1,11 +1,30 @@
 import { it, expect } from 'vitest';
 import * as THREE from 'three';
-import { createTargets } from './targets';
+import { createTargets, updateTargets } from './targets';
 import { LocalTraining } from './sim/session';
+
 it('centered raycast hits the live dummy body and a raised ray hits its head',()=>{
  const session=new LocalTraining(),scene=new THREE.Scene();createTargets(scene,session.targets);scene.updateMatrixWorld(true);
  const ray=new THREE.Raycaster(new THREE.Vector3(0,1.7,7),new THREE.Vector3(0,0,-1));
  const first=()=>ray.intersectObjects(scene.children,true).find(h=>h.object.userData['head']!==undefined);
  const body=first();expect(body?.object.userData['targetId']).toBe(2);expect(body?.object.userData['head']).toBe(false);
  ray.set(new THREE.Vector3(0,2.13,7),new THREE.Vector3(0,0,-1));expect(first()?.object.userData['head']).toBe(true);
+});
+
+it('bots do not damage the player through solid cover',()=>{
+ const session=new LocalTraining(),scene=new THREE.Scene();
+ const bots=createTargets(scene,session.targets);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(4,4,.6),new THREE.MeshBasicMaterial());
+ wall.position.set(-7,1.5,-10);scene.add(wall);scene.updateMatrixWorld(true);
+ let damage=0;
+ updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[wall]);
+ expect(damage).toBe(0);
+});
+
+it('bots can fire when they have a clear close-range shot',()=>{
+ const session=new LocalTraining(),scene=new THREE.Scene();
+ const bots=createTargets(scene,session.targets);
+ let damage=0;
+ updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[]);
+ expect(damage).toBe(7);
 });
