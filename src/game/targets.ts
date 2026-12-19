@@ -179,7 +179,9 @@ export function updateTargets(
         state.z = group.position.z;
       }
 
-      if (hasLineOfSight && !visual.coverTarget && time >= visual.nextShot) {
+      // Bots may fire whenever they have a clear shot, including after reaching cover.
+      // Cover should block incoming fire, not permanently disable the bot's weapon.
+      if (hasLineOfSight && time >= visual.nextShot) {
         visual.nextShot = time + 1.35 + (state.id % 3) * 0.2 + Math.min(distance / 55, 0.35);
         onBotFire(distance < 10 ? 7 : distance < 16 ? 5 : 3);
       }
