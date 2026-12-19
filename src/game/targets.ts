@@ -72,6 +72,7 @@ export function updateTargets(
   player: THREE.Vector3,
   active: boolean,
   onBotFire: (damage: number) => void,
+  allowRespawn = true,
 ) {
   for (const visual of visuals) {
     const { state, group } = visual;
