@@ -21,8 +21,8 @@ export class LocalTraining implements TrainingSession {
   private respawnAt = -1;
   constructor() { this.reset(); }
   private initial(): Snapshot { return { weapon: this.weapon.label, health: 100, ammo: this.weapon.magazine, reserve: this.weapon.reserve, kills: 0, shots: 0, hits: 0, time: 0, reloadLeft: 0, hit: 0 }; }
-  reset() {
-    this.weapon = WEAPON_PROFILES.rifle;
+  reset(preserveWeapon = false) {
+    if (!preserveWeapon) this.weapon = WEAPON_PROFILES.rifle;
     this.snapshot = this.initial(); this.nextShot = 0; this.lastDamageAt = -10; this.respawnAt = -1;
     this.targets = [{x:-7,z:-13},{x:-3.5,z:-18},{x:0,z:-11},{x:3.5,z:-18},{x:7,z:-13}].map((p,id)=>({ ...p, id, health:100, respawnAt:0, hitAt:-10 }));
   }
