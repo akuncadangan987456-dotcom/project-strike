@@ -1,7 +1,8 @@
 /** Client commands are intentionally separate from rendering; a future server can validate them. */
 export interface PlayerCommand { forward: number; strafe: number; jump: boolean; crouch: boolean; fire: boolean; reload: boolean }
 export interface TargetState { id: number; x: number; z: number; health: number; respawnAt: number; hitAt: number }
-export interface Snapshot { health: number; ammo: number; reserve: number; kills: number; shots: number; hits: number; time: number; reloadLeft: number; hit: number }
+export interface TacticalHudState { phase: 'buy'|'live'|'planted'|'ended'|'match-ended'; round: number; attackScore: number; defenseScore: number; side: 'attack'|'defense'; buyTime: number; roundTime: number; attackersAlive: number; defendersAlive: number; winner: 'attack'|'defense'|'draw'|null; matchWinner: 'attack'|'defense'|null }
+export interface Snapshot { health: number; ammo: number; reserve: number; kills: number; shots: number; hits: number; time: number; reloadLeft: number; hit: number; tactical?: TacticalHudState }
 export interface TrainingSession { snapshot: Snapshot; targets: TargetState[]; step(dt: number): void; fire(): boolean; reload(): void; hitTarget(id: number, head: boolean): void; damagePlayer(amount: number): void; reset(): void }
 export const WEAPON = { magazine: 24, reserve: 144, reload: 1.7, interval: 0.115, bodyDamage: 40, headDamage: 100 };
 export class LocalTraining implements TrainingSession {
