@@ -73,7 +73,11 @@ export function updateTargets(
   active: boolean,
   onBotFire: (damage: number) => void,
   allowRespawn = true,
+  occluders: THREE.Object3D[] = [],
 ) {
+  const visionRay = new THREE.Raycaster();
+  const eye = new THREE.Vector3();
+  const toPlayer = new THREE.Vector3();
   for (const visual of visuals) {
     const { state, group } = visual;
     if (allowRespawn && state.health <= 0 && time >= state.respawnAt) {
@@ -90,10 +94,19 @@ export function updateTargets(
       state.x = group.position.x;
       state.z = group.position.z;
       group.lookAt(player.x, 1.35, player.z);
-      const distance = group.position.distanceTo(player);
-      if (distance < 22 && time >= visual.nextShot) {
-        visual.nextShot = time + 1.45 + (state.id % 3) * 0.22;
-        onBotFire(7);
+      eye.set(group.position.x, 1.55, group.position.z);
+      toPlayer.copy(player).sub(eye);
+      const distance = toPlayer.length();
+      let hasLineOfSight = distance < 22;
+      if (hasLineOfSight && occluders.length > 0) {
+        visionRay.set(eye, toPlayer.normalize());
+        const obstruction = visionRay.intersectObjects(occluders, false)[0];
+        hasLineOfSight = !obstruction || obstruction.distance >= distance - 0.45;
+      }
+      if (hasLineOfSight && time >= visual.nextShot) {
+        // Bots need a clear lane before firing; damage falls off with range.
+        visual.nextShot = time + 1.35 + (state.id % 3) * 0.2 + Math.min(distance / 55, 0.35);
+        onBotFire(distance < 10 ? 7 : distance < 16 ? 5 : 3);
       }
     }
 
