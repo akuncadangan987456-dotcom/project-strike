@@ -59,6 +59,13 @@ export class TacticalMatch {
     return true;
   }
 
+  defuseSpike() {
+    const s = this.state;
+    if (s.phase !== 'planted' || s.defendersAlive <= 0) return false;
+    this.endRound('defense');
+    return true;
+  }
+
   setAlive(attackers: number, defenders: number) {
     this.state.attackersAlive = Math.max(0, Math.min(5, Math.floor(attackers)));
     this.state.defendersAlive = Math.max(0, Math.min(5, Math.floor(defenders)));
@@ -103,8 +110,9 @@ export class TacticalMatch {
   }
 
   buy(cost: number) {
-    if (this.state.phase !== 'buy' || !Number.isFinite(cost) || cost <= 0 || cost > this.state.credits) return false;
-    this.state.credits -= Math.floor(cost);
+    const price = Math.floor(cost);
+    if (this.state.phase !== 'buy' || !Number.isFinite(cost) || price <= 0 || price > this.state.credits) return false;
+    this.state.credits -= price;
     return true;
   }
 }
