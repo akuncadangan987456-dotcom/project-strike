@@ -34,6 +34,16 @@ describe('TacticalMatch', () => {
     match.plantSpike();
     expect(match.startDefuse()).toBe(true);
     expect(match.cancelDefuse()).toBe(true);
+    match.step(45);
+    expect(match.state.winner).toBe('attack');
+  });
+
+  it('does not allow a defuse to win after all defenders are eliminated', () => {
+    const match = new TacticalMatch();
+    match.step(15);
+    match.plantSpike();
+    expect(match.startDefuse()).toBe(true);
+    match.setAlive(5, 0);
     match.step(5);
     expect(match.state.winner).toBe('attack');
   });
