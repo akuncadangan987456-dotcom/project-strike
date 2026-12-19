@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildFacility } from './scene';
-import { LocalTraining, type Snapshot } from './sim/session';
+import { LocalTraining, type Snapshot, type WeaponId, WEAPON_PROFILES } from './sim/session';
 import { TacticalMatch } from './sim/match';
 import { GameInput } from './input';
 import { PlayerController } from './player';
@@ -22,7 +22,8 @@ export class StrikeEngine {
  }
  private resize=()=>{const w=this.canvas.clientWidth,h=this.canvas.clientHeight;this.renderer.setSize(w,h,false);this.post.composer.setPixelRatio(this.renderer.getPixelRatio());this.post.composer.setSize(w,h);this.camera.aspect=w/Math.max(h,1);this.camera.updateProjectionMatrix();};
  configure(settings:Settings){this.settings=settings;this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,settings.quality==='low'?1:settings.quality==='high'?1.5:1.25));this.facility.sun.shadow.mapSize.set(settings.quality==='high'?2048:1024,settings.quality==='high'?2048:1024);this.facility.sun.shadow.map?.dispose();this.facility.sun.shadow.map=null;this.resize();}
- start(tactical=false) {this.session.reset();this.tactical=tactical?new TacticalMatch():null;if(this.tactical)this.tactical.setAlive(1,5);this.roundTransition=0;this.previousHealth=100;this.targets.forEach((t,i)=>{const state=this.session.targets[i];if(state)t.state=state;});this.player.reset(this.input);this.mode='playing';this.input.clear();this.initAudio();this.lock();this.onSnapshot({...this.session.snapshot,...(this.tactical?{tactical:{...this.tactical.state}}:{})});}
+ start(tactical=false) {this.session.reset();this.tactical=tactical?new TacticalMatch():null;if(this.tactical){this.tactical.setAlive(1,5);this.session.equipWeapon('sidearm');}this.roundTransition=0;this.previousHealth=100;this.targets.forEach((t,i)=>{const state=this.session.targets[i];if(state)t.state=state;});this.player.reset(this.input);this.mode='playing';this.input.clear();this.initAudio();this.lock();this.onSnapshot({...this.session.snapshot,...(this.tactical?{tactical:{...this.tactical.state}}:{})});}
+ buyWeapon(id:WeaponId){if(!this.tactical||this.tactical.state.phase!=='buy')return false;const profile=WEAPON_PROFILES[id];if(id==='sidearm'||!this.tactical.buy(profile.price))return false;this.session.equipWeapon(id);this.onSnapshot({...this.session.snapshot,tactical:{...this.tactical.state}});return true;}
  resume(){this.mode='playing';this.input.clear();this.lock();this.initAudio();}
  pause(){if(this.mode!=='playing')return;this.mode='paused';this.input.clear();if(document.pointerLockElement)document.exitPointerLock();this.onPause();}
  menu(){this.mode='menu';this.input.clear();if(document.pointerLockElement)document.exitPointerLock();}
