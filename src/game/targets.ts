@@ -75,7 +75,7 @@ export function updateTargets(
 ) {
   for (const visual of visuals) {
     const { state, group } = visual;
-    if (state.health <= 0 && time >= state.respawnAt) {
+    if (allowRespawn && state.health <= 0 && time >= state.respawnAt) {
       state.health = 100;
       visual.nextShot = time + 1.2;
     }
