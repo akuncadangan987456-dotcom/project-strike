@@ -44,14 +44,18 @@ export class TacticalMatch {
       return;
     }
     if (s.phase === 'planted') {
+      // Resolve team elimination before objective timers to prevent a dead team
+      // from winning through a defuse that completes on the same simulation tick.
+      if (s.defendersAlive === 0) { this.endRound('attack'); return; }
+      if (s.attackersAlive === 0) { this.endRound('defense'); return; }
+
       s.spikeTime = Math.max(0, s.spikeTime - elapsed);
+      if (s.spikeTime === 0) { this.endRound('attack'); return; }
+
       if (s.defuseTime > 0) {
         s.defuseTime = Math.max(0, s.defuseTime - elapsed);
-        if (s.defuseTime === 0) { this.endRound('defense'); return; }
+        if (s.defuseTime === 0) this.endRound('defense');
       }
-      if (s.defendersAlive === 0) this.endRound('attack');
-      else if (s.attackersAlive === 0) this.endRound('defense');
-      else if (s.spikeTime === 0) this.endRound('attack');
     }
   }
 
