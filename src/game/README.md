@@ -14,6 +14,10 @@ Open the app and choose Play Training. No accounts, credentials, services, or ne
 
 `Game.tsx` owns menu/HUD state; `engine.ts` owns one animation loop. `input.ts` merges device input and queues short fire presses. `player.ts` handles camera-relative movement, jump and axis-separated collision. `weapon.ts`, `targets.ts`, and `scene.ts` draw the game. Plain TypeScript rules under `sim/` implement the `TrainingSession` contract and are covered by tests.
 
+## Tactical mode foundation
+
+`sim/match.ts` contains the first local rules foundation for an original 5v5 tactical mode: buy phase, 100-second rounds, attacker spike plant, 45-second planted objective, team elimination, halftime side swap, credits, and a 13-round match win condition. It is currently a rules module and is not yet connected to the 3D match HUD, weapon purchasing UI, agent abilities, or online multiplayer.
+
 ## Future milestone: multiplayer (not implemented)
 
 The current `LocalTraining` is entirely client-side and is not an authoritative server. Do not connect clients by sharing local state or label this prototype online 5v5.
