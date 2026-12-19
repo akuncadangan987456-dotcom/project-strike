@@ -15,7 +15,7 @@ it('bots do not damage the player through solid cover',()=>{
  const session=new LocalTraining(),scene=new THREE.Scene();
  const bots=createTargets(scene,session.targets);
  const wall=new THREE.Mesh(new THREE.BoxGeometry(4,4,.6),new THREE.MeshBasicMaterial());
- wall.position.set(-7,1.5,-10);scene.add(wall);
+ wall.position.set(-7,1.5,-10);scene.add(wall);scene.updateMatrixWorld(true);
  let damage=0;
  updateTargets(bots.slice(0,1),2,new THREE.Vector3(-7,1.7,-7),true,n=>{damage+=n;},false,[wall]);
  expect(damage).toBe(0);
