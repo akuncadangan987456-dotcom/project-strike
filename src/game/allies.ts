@@ -22,7 +22,7 @@ export function createAllies(scene:THREE.Scene):AllyVisual[] {
  });
 }
 /** Four squadmates follow the player and autonomously engage visible hostile targets. */
-export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number,time:number,dt:number,targets:TargetVisual[]=[],onHit?:(id:number)=>void) {
+export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number,time:number,dt:number,targets:TargetVisual[]=[],onHit?:(id:number)=>void,occluders:THREE.Object3D[]=[]) {
  const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw),rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
  const ray=new THREE.Raycaster();
  for(let i=0;i<allies.length;i++){
@@ -48,9 +48,10 @@ export function updateAllies(allies:AllyVisual[],player:THREE.Vector3,yaw:number
    const aim=target.group.position.clone().add(new THREE.Vector3(0,1.35,0));
    const direction=aim.sub(origin);const distance=direction.length();
    ray.set(origin,direction.normalize());
+   const obstruction=occluders.length?ray.intersectObjects(occluders,false)[0]:undefined;
    const intersections=ray.intersectObjects(target.group.children,true);
    const hit=intersections.find(h=>h.object.userData['targetId']===target!.state.id);
-   if(hit&&distance<25){
+   if(hit&&distance<25&&(!obstruction||obstruction.distance>=distance-.5)){
     ally.group.rotation.y=Math.atan2(target.group.position.x-ally.group.position.x,target.group.position.z-ally.group.position.z);
     onHit?.(target.state.id);
     ally.nextShot=time+1.05+(i%3)*.18;
