@@ -13,6 +13,7 @@ export interface TacticalMatchState {
   roundTime: number;
   spikePlanted: boolean;
   spikeTime: number;
+  defuseTime: number;
   attackersAlive: number;
   defendersAlive: number;
   winner: RoundWinner | null;
@@ -24,7 +25,7 @@ export class TacticalMatch {
   readonly state: TacticalMatchState = {
     phase: 'buy', round: 1, attackScore: 0, defenseScore: 0, side: 'attack',
     credits: 800, buyTime: 15, roundTime: 100, spikePlanted: false,
-    spikeTime: 0, attackersAlive: 5, defendersAlive: 5, winner: null, matchWinner: null,
+    spikeTime: 0, defuseTime: 0, attackersAlive: 5, defendersAlive: 5, winner: null, matchWinner: null,
   };
 
   step(dt: number) {
@@ -44,6 +45,10 @@ export class TacticalMatch {
     }
     if (s.phase === 'planted') {
       s.spikeTime = Math.max(0, s.spikeTime - elapsed);
+      if (s.defuseTime > 0) {
+        s.defuseTime = Math.max(0, s.defuseTime - elapsed);
+        if (s.defuseTime === 0) { this.endRound('defense'); return; }
+      }
       if (s.defendersAlive === 0) this.endRound('attack');
       else if (s.attackersAlive === 0) this.endRound('defense');
       else if (s.spikeTime === 0) this.endRound('attack');
@@ -59,10 +64,16 @@ export class TacticalMatch {
     return true;
   }
 
-  defuseSpike() {
+  startDefuse() {
     const s = this.state;
-    if (s.phase !== 'planted' || s.defendersAlive <= 0) return false;
-    this.endRound('defense');
+    if (s.phase !== 'planted' || s.defendersAlive <= 0 || s.defuseTime > 0) return false;
+    s.defuseTime = 5;
+    return true;
+  }
+
+  cancelDefuse() {
+    if (this.state.phase !== 'planted' || this.state.defuseTime <= 0) return false;
+    this.state.defuseTime = 0;
     return true;
   }
 
@@ -103,6 +114,7 @@ export class TacticalMatch {
     s.roundTime = 100;
     s.spikePlanted = false;
     s.spikeTime = 0;
+    s.defuseTime = 0;
     s.attackersAlive = 5;
     s.defendersAlive = 5;
     s.winner = null;
