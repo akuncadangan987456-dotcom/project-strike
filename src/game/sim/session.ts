@@ -64,3 +64,11 @@ export function movement(forward:number,strafe:number,yaw:number,dt:number,crouc
   const length=Math.max(1,Math.hypot(forward,strafe)); const speed=(crouch?2.4:5.8)*Math.min(Math.max(dt,0),.05);
   return { x:(strafe*Math.cos(yaw)-forward*Math.sin(yaw))/length*speed, z:(-forward*Math.cos(yaw)-strafe*Math.sin(yaw))/length*speed };
 }
+
+
+/** Angular shot spread: movement and airborne shots are less accurate; crouching steadies aim. */
+export function getShotSpread(forward:number,strafe:number,crouch:boolean,airborne:boolean,recoil:number) {
+  const moving=Math.min(1,Math.hypot(forward,strafe));
+  const stance=crouch?0.58:1;
+  return (0.0018+moving*0.010+ (airborne?0.018:0))*stance+Math.min(0.08,Math.max(0,recoil))*0.22;
+}
