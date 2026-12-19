@@ -25,6 +25,23 @@ export function buildFacility(renderer:THREE.WebGLRenderer) {
  for(const x of [-8,-4,0,4,8]){box(x,.013,-14,.045,.02,24,materials.paint);box(x,.014,2,2.7,.02,.08,materials.paint);}
  box(0,.013,1,20,.022,.08,materials.orange);for(let x=-10;x<10;x+=.7)box(x,.016,1.25,.35,.02,.22,materials.paint);
  for(const o of OBSTACLES){box(o.x,1.05,o.z,o.w,2.1,o.d,materials.dark);box(o.x,2.13,o.z,o.w+.05,.08,o.d+.05,materials.steel);for(let i=-1;i<=1;i++)box(o.x+i*o.w*.3,1.05,o.z+o.d/2+.02,.06,1.9,.045,materials.steel);box(o.x,1.5,o.z+o.d/2+.05,.6,.18,.035,materials.orange);}
+ // Tactical lane dressing: hazard borders, numbered cover blocks, and light housings.
+ for (const x of [-11.7,11.7]) {
+   box(x,.025,-7, .12,.035,30,materials.orange);
+   for(let z=-20;z<7;z+=1.2) box(x,.05,z,.16,.04,.42,materials.paint);
+ }
+ // Low modular cover blocks give the range a more tactical, readable layout.
+ for (const [x,z,w,d] of [[-6,-5,2.4,1.1],[6,-5,2.4,1.1],[-2,-21,2.1,1.2],[3,-24,2.2,1.1]] as const) {
+   box(x,.72,z,w,1.44,d,materials.steel);
+   box(x,1.47,z,w+.08,.08,d+.08,materials.orange);
+   box(x,.78,z-d/2-.025,w*.72,.42,.035,materials.dark);
+   for(let k=-1;k<=1;k++) box(x+k*w*.28,.72,z+d/2+.03,.045,1.1,.045,materials.paint);
+ }
+ // Ceiling-mounted light housings add depth without expensive dynamic lights.
+ for(let z=5;z>-28;z-=8) {
+   box(0,7.55,z,3.2,.18,.72,materials.steel);
+   box(0,7.43,z,2.7,.045,.38,materials.lamp);
+ }
  // Training consoles close to the player.
  box(-8,.7,6,2.5,1.4,1.2,materials.steel);box(-8,1.45,6,2.6,.1,1.3,materials.dark);box(-8,1.51,6,1.2,.035,.6,materials.lamp);
  for(const [mat,geos] of batches){const merged=mergeGeometries(geos);if(merged){const mesh=new THREE.Mesh(merged,mat);mesh.castShadow=mat!==materials.lamp&&mat!==materials.paint;mesh.receiveShadow=true;scene.add(mesh);}geos.forEach(g=>g.dispose());}
