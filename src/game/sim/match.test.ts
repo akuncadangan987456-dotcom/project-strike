@@ -21,8 +21,21 @@ describe('TacticalMatch', () => {
     match.step(15);
     expect(match.plantSpike()).toBe(true);
     expect(match.state.phase).toBe('planted');
-    expect(match.defuseSpike()).toBe(true);
+    expect(match.startDefuse()).toBe(true);
+    match.step(4.9);
+    expect(match.state.phase).toBe('planted');
+    match.step(0.1);
     expect(match.state.winner).toBe('defense');
+  });
+
+  it('allows a defender to cancel an in-progress defuse', () => {
+    const match = new TacticalMatch();
+    match.step(15);
+    match.plantSpike();
+    expect(match.startDefuse()).toBe(true);
+    expect(match.cancelDefuse()).toBe(true);
+    match.step(5);
+    expect(match.state.winner).toBe('attack');
   });
 
   it('rejects purchases that round down to zero credits', () => {
