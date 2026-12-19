@@ -20,6 +20,7 @@ export function findCoverPosition(
   homeZ: number,
   player: THREE.Vector3,
   occluders: THREE.Object3D[],
+  occupiedPositions: THREE.Vector3[] = [],
 ): THREE.Vector3 | null {
   if (occluders.length === 0) return null;
   const candidates = [
@@ -32,6 +33,9 @@ export function findCoverPosition(
     const x = homeX + dx;
     const z = homeZ + dz;
     if (Math.abs(x) > 11.5 || z < -26.5 || z > 8.5) continue;
+    // Never send two bots to the same cover pocket; if all pockets are occupied,
+    // this bot keeps patrolling rather than stacking on top of its teammates.
+    if (occupiedPositions.some((p) => Math.hypot(p.x - x, p.z - z) < 1.8)) continue;
     const target = new THREE.Vector3(x, 1.55, z);
     const direction = target.clone().sub(origin);
     const distance = direction.length();
@@ -142,7 +146,10 @@ export function updateTargets(
 
       // If exposed, move toward a nearby point screened by level geometry.
       if (hasLineOfSight && distance < 18 && !visual.coverTarget) {
-        visual.coverTarget = findCoverPosition(visual.homeX, visual.homeZ, player, occluders);
+        const occupied = visuals
+          .filter((other) => other !== visual && other.state.health > 0)
+          .map((other) => other.coverTarget ?? other.group.position);
+        visual.coverTarget = findCoverPosition(visual.homeX, visual.homeZ, player, occluders, occupied);
       }
       if (visual.coverTarget) {
         const dx = visual.coverTarget.x - group.position.x;
