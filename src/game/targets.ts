@@ -11,6 +11,7 @@ export interface TargetVisual {
   phase: number;
   nextShot: number;
   coverTarget: THREE.Vector3 | null;
+  coverUntilTime: number;
   lastUpdateTime: number;
 }
 
@@ -94,7 +95,7 @@ export function createTargets(scene: THREE.Scene, targets: TargetState[]): Targe
     const bar = part(new THREE.BoxGeometry(0.86, 0.045, 0.025), new THREE.MeshBasicMaterial({ color: '#bfe3cf' }), 2.52);
     bar.castShadow = false;
     scene.add(group);
-    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35, coverTarget: null, lastUpdateTime: 0 };
+    return { group, material: armor, bar, state: t, homeX: t.x, homeZ: t.z, phase: t.id * 1.7, nextShot: 1.5 + t.id * 0.35, coverTarget: null, coverUntilTime: 0, lastUpdateTime: 0 };
   });
 }
 
@@ -116,6 +117,7 @@ export function updateTargets(
       state.health = 100;
       visual.nextShot = time + 1.2;
       visual.coverTarget = null;
+      visual.coverUntilTime = 0;
     }
     group.visible = state.health > 0;
     if (!group.visible) continue;
@@ -151,6 +153,11 @@ export function updateTargets(
         if (remaining < 0.16) {
           group.position.x = visual.coverTarget.x;
           group.position.z = visual.coverTarget.z;
+          if (visual.coverUntilTime === 0) visual.coverUntilTime = time + 1.4;
+          if (time >= visual.coverUntilTime) {
+            visual.coverTarget = null;
+            visual.coverUntilTime = 0;
+          }
         } else {
           const step = Math.min(remaining, 2.1 * movementDt);
           group.position.x += dx / remaining * step;
