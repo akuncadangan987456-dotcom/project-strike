@@ -1,7 +1,7 @@
 import type { PlayerCommand } from './sim/session';
 export class GameInput {
   keys=new Set<string>(); forward=0; strafe=0; yaw=0; pitch=0; fire=false; fireQueued=false; jump=false; reload=false; crouch=false;
-  clear() { this.keys.clear(); this.forward=0; this.strafe=0; this.fire=false; this.fireQueued=false; this.jump=false; this.reload=false; }
+  clear() { this.keys.clear(); this.forward=0; this.strafe=0; this.fire=false; this.fireQueued=false; this.jump=false; this.reload=false; this.crouch=false; }
   pressFire() { this.fire=true; this.fireQueued=true; }
   releaseFire() { this.fire=false; }
   consumeFire() { this.fireQueued=false; }
