@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { TargetState } from './sim/session';
 
+export interface SquadTargetVisual { group: THREE.Group; health: number }
+
 export interface TargetVisual {
   group: THREE.Group;
   material: THREE.MeshStandardMaterial;
@@ -110,6 +112,7 @@ export function updateTargets(
   onBotFire: (damage: number) => void,
   allowRespawn = true,
   occluders: THREE.Object3D[] = [],
+  squadmates: SquadTargetVisual[] = [],
 ) {
   const visionRay = new THREE.Raycaster();
   const eye = new THREE.Vector3();
@@ -179,11 +182,31 @@ export function updateTargets(
         state.z = group.position.z;
       }
 
-      // Bots may fire whenever they have a clear shot, including after reaching cover.
-      // Cover should block incoming fire, not permanently disable the bot's weapon.
-      if (hasLineOfSight && time >= visual.nextShot) {
-        visual.nextShot = time + 1.35 + (state.id % 3) * 0.2 + Math.min(distance / 55, 0.35);
-        onBotFire(distance < 10 ? 7 : distance < 16 ? 5 : 3);
+      // Pick the nearest visible member of the attacking squad, not just the human player.
+      // This makes enemy fire meaningful in a 5v5 round and lets squadmates be eliminated.
+      let fireTarget: THREE.Vector3 | null = hasLineOfSight ? player : null;
+      let fireAllyIndex: number | undefined;
+      let fireDistance = hasLineOfSight ? distance : Number.POSITIVE_INFINITY;
+      const fireRay = new THREE.Raycaster();
+      for (let i = 0; i < squadmates.length; i++) {
+        const ally = squadmates[i];
+        if (ally.health <= 0 || !ally.group.visible) continue;
+        const targetPoint = new THREE.Vector3(ally.group.position.x, 1.55, ally.group.position.z);
+        const delta = targetPoint.clone().sub(eye);
+        const candidateDistance = delta.length();
+        if (candidateDistance >= fireDistance || candidateDistance >= 22) continue;
+        fireRay.set(eye, delta.normalize());
+        const obstruction = occluders.length ? fireRay.intersectObjects(occluders, false)[0] : undefined;
+        if (!obstruction || obstruction.distance >= candidateDistance - 0.45) {
+          fireTarget = targetPoint;
+          fireAllyIndex = i;
+          fireDistance = candidateDistance;
+        }
+      }
+      // Cover blocks incoming fire; it does not disable a bot's weapon.
+      if (fireTarget && fireDistance < 22 && time >= visual.nextShot) {
+        visual.nextShot = time + 1.35 + (state.id % 3) * 0.2 + Math.min(fireDistance / 55, 0.35);
+        onBotFire(fireDistance < 10 ? 7 : fireDistance < 16 ? 5 : 3, fireAllyIndex);
       }
     }
 
