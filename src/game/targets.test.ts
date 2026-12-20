@@ -55,3 +55,18 @@ it('assigns a different cover pocket when another bot already occupies one',()=>
  expect(second).not.toBeNull();
  expect(Math.hypot(second!.x-first!.x,second!.z-first!.z)).toBeGreaterThanOrEqual(1.8);
 });
+
+
+it('enemy bots can target and damage a visible squadmate instead of only the player',()=>{
+ const session=new LocalTraining(),scene=new THREE.Scene();
+ const bots=createTargets(scene,session.targets);
+ const allyGroup=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,4,10),new THREE.MeshBasicMaterial());
+ body.position.y=1.35;allyGroup.add(body);allyGroup.position.set(-8,0,-19);scene.add(allyGroup);scene.updateMatrixWorld(true);
+ const squadmates=[{group:allyGroup,health:100}];
+ let playerDamage=0,allyDamage=0,hitAlly:number|undefined;
+ updateTargets(bots.slice(0,1),2,new THREE.Vector3(10,1.7,8),true,(damage,index)=>{if(index===undefined)playerDamage+=damage;else{allyDamage+=damage;hitAlly=index;}},false,[],squadmates);
+ expect(playerDamage).toBe(0);
+ expect(allyDamage).toBe(7);
+ expect(hitAlly).toBe(0);
+});

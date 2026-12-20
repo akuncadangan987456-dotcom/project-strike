@@ -26,10 +26,10 @@ export class LocalTraining implements TrainingSession {
     this.snapshot = this.initial(); this.nextShot = 0; this.lastDamageAt = -10; this.respawnAt = -1;
     this.targets = [{x:-8,z:-20},{x:-5,z:-25},{x:0,z:-17},{x:5,z:-25},{x:8,z:-20}].map((p,id)=>({ ...p, id, health:100, respawnAt:0, hitAt:-10 }));
   }
-  step(dt: number) {
+  step(dt: number, allowRespawn = true) {
     const s = this.snapshot; const elapsed = Math.max(0,dt); s.time += elapsed; s.hit = Math.max(0,s.hit-elapsed);
     if (s.reloadLeft > 0) { s.reloadLeft = Math.max(0,s.reloadLeft-elapsed); if(s.reloadLeft===0) { const n=Math.min(this.weapon.magazine-s.ammo,s.reserve); s.ammo+=n; s.reserve-=n; } }
-    if (s.health <= 0 && this.respawnAt >= 0 && s.time >= this.respawnAt) {
+    if (allowRespawn && s.health <= 0 && this.respawnAt >= 0 && s.time >= this.respawnAt) {
       s.health = 100;
       this.respawnAt = -1;
       this.lastDamageAt = s.time;
