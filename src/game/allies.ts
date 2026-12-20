@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TargetVisual } from './targets';
-export interface AllyVisual { group:THREE.Group; phase:number; nextShot:number }
+export interface AllyVisual { group:THREE.Group; phase:number; nextShot:number; health:number; respawnAt:number }
 export function createAllies(scene:THREE.Scene):AllyVisual[] {
  const armor=new THREE.MeshStandardMaterial({color:'#287b91',metalness:.35,roughness:.58});
  const dark=new THREE.MeshStandardMaterial({color:'#1e3038',metalness:.55,roughness:.5});
@@ -18,7 +18,7 @@ export function createAllies(scene:THREE.Scene):AllyVisual[] {
   const rifle=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,.82),dark);rifle.position.set(.28,1.16,.38);rifle.rotation.x=-.12;group.add(rifle);
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.025),visor);stripe.position.set(0,1.55,.34);group.add(stripe);
   group.position.set((i%2===0?-1:1)*1.8,0,7+Math.floor(i/2)*1.7);
-  scene.add(group);return {group,phase:i*1.7,nextShot:1+i*.22};
+  scene.add(group);return {group,phase:i*1.7,nextShot:1+i*.22,health:100,respawnAt:0};
  });
 }
 /** Four squadmates follow the player and autonomously engage visible hostile targets. */
